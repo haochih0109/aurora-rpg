@@ -22,6 +22,39 @@
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0a10;
+      color: #f4f6ff;
+      font-family: var(--pixel-font);
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100dvh;
+    }
+
+    /* 平板模擬外框樣式 (模擬 1024x768 橫向平板體驗) */
+    .tablet-sim-frame {
+      max-width: 1024px !important;
+      height: min(768px, 96dvh) !important;
+      border: 10px solid #272b3b;
+      border-radius: 22px;
+      padding: 10px !important;
+      background: #10121b;
+      box-shadow:
+        0 0 0 3px #4b5563,
+        0 20px 50px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
     }
 
     canvas {
@@ -139,14 +172,14 @@
     .rarity-legendary { color: #fbbf24; text-shadow: 0 0 10px rgba(251,191,36,0.8); }
   </style>
 </head>
-<body class="p-2 sm:p-3 min-h-screen flex flex-col justify-center">
+<body class="p-1.5 sm:p-2.5 min-h-[100dvh] flex flex-col justify-center items-center">
 
-  <!-- 主遊戲容器 (寬屏下為一屏式左右雙欄，免下拉即可操作右側功能表) -->
-  <div id="gameWrapper" class="w-full max-w-6xl flex flex-col gap-2">
+  <!-- 主遊戲容器 (支援平板橫向一屏式雙欄 + 平板視角模擬切換) -->
+  <div id="gameWrapper" class="w-full max-w-6xl flex flex-col gap-2 transition-all duration-300">
 
-    <!-- 頂部狀態欄 (HUD - 致敬原圖風格並擴充RPG數值) -->
-    <header class="rpg-box px-3 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tracking-wider">
-      <div class="grid grid-cols-2 sm:flex sm:items-center gap-x-5 gap-y-1">
+    <!-- 頂部狀態欄 (HUD - 平板觸控友好編排) -->
+    <header class="rpg-box px-2.5 py-1.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-1.5 text-xs sm:text-sm tracking-wider">
+      <div class="flex items-center gap-x-3 sm:gap-x-4 gap-y-1 flex-wrap">
         <div>
           <span class="text-slate-300">SCORE:</span>
           <span id="hudScore" class="text-amber-300 font-bold">00000</span>
@@ -165,14 +198,18 @@
         </div>
       </div>
 
-      <!-- 右側主角等級與音效按鈕 -->
-      <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
-        <div class="bg-slate-900/80 border border-slate-600 rounded px-2 py-1 flex items-center gap-2">
+      <!-- 右側主角等級與功能按鈕 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap">
+        <div class="bg-slate-900/80 border border-slate-600 rounded px-2 py-1 flex items-center gap-1.5">
           <span class="text-amber-400 font-bold">LV.<span id="hudLevel">1</span></span>
-          <div class="w-16 sm:w-24 h-2.5 bg-slate-800 border border-slate-600 rounded-sm overflow-hidden" title="經驗值 EXP">
+          <div class="w-14 sm:w-20 h-2.5 bg-slate-800 border border-slate-600 rounded-sm overflow-hidden" title="經驗值 EXP">
             <div id="hudExpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
+
+        <button id="btnTabletSim" class="rpg-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 border-indigo-400/80 text-indigo-200" title="切換平板模擬框 (1024×768 橫向平板視角)">
+          <span>📱</span><span id="tabletSimText">平板模式</span>
+        </button>
 
         <button id="btnAutoHeal" class="rpg-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 border-emerald-400/80" title="生命危急時自動喝水，輔助師更可每回合免費施展自動聖光治癒！">
           <span>💚</span><span id="autoHealText">自動補血:開</span>
@@ -198,30 +235,29 @@
           🚪 退出
         </button>
 
-        <button id="btnSound" class="rpg-btn px-2.5 py-1 text-xs sm:text-sm" title="音效開關">
+        <button id="btnSound" class="rpg-btn px-2 py-1 text-xs sm:text-sm" title="音效開關">
           🔊
         </button>
       </div>
     </header>
 
-    <!-- 主體雙欄區域：左側戰鬥畫面 + 戰鬥紀錄 / 右側角色狀態 + 指令功能表 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 sm:gap-3 items-stretch">
+    <!-- 主體雙欄區域：平板橫屏 (md:768px以上) 即進入左右一屏式雙欄佈局 -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 sm:gap-2.5 items-stretch flex-1 min-h-0">
 
-      <!-- 左側主戰場與日誌 (8 欄) -->
-      <div class="lg:col-span-8 flex flex-col gap-2">
+      <!-- 左側主戰場與日誌 (7 欄，適合平板視野比例) -->
+      <div class="md:col-span-7 flex flex-col gap-2 min-h-0">
         <!-- 戰鬥主畫面 Canvas 區塊 -->
-          <!-- 戰鬥主畫面 Canvas 區塊 -->
-        <div class="relative w-full rpg-box overflow-hidden" style="aspect-ratio: 16 / 9.5; min-height: 250px;">
+        <div class="relative w-full rpg-box overflow-hidden flex-1" style="aspect-ratio: 16 / 10; min-height: 230px;">
           <canvas id="battleCanvas" class="w-full h-full block"></canvas>
           <div class="crt-overlay absolute inset-0"></div>
 
-          <!-- QTE 暴擊抓時機計量條 (攻擊時彈出) -->
-          <div id="qteOverlay" class="hidden absolute inset-x-0 bottom-4 flex flex-col items-center justify-center z-20 px-4">
-            <div class="rpg-box px-4 py-2.5 w-full max-w-md flex flex-col items-center gap-2 bg-slate-900/95 border-amber-400">
+          <!-- QTE 暴擊抓時機計量條 (觸控點擊整個區域或按鈕皆可斬擊) -->
+          <div id="qteOverlay" class="hidden absolute inset-x-0 bottom-3 flex flex-col items-center justify-center z-20 px-3">
+            <div id="qteTouchBox" class="rpg-box px-4 py-2.5 w-full max-w-md flex flex-col items-center gap-2 bg-slate-900/95 border-amber-400 cursor-pointer active:scale-[0.99]">
               <div class="text-xs sm:text-sm text-amber-300 font-bold tracking-widest animate-pulse">
-                ⚡ 抓準時機點擊 / 按空白鍵 觸發暴擊！ ⚡
+                ⚡ 點擊任意處 / 空白鍵 觸發暴擊！ ⚡
               </div>
-              <div class="relative w-full h-6 bg-slate-800 border-2 border-slate-400 rounded overflow-hidden">
+              <div class="relative w-full h-7 bg-slate-800 border-2 border-slate-400 rounded overflow-hidden">
                 <!-- 普通區 -->
                 <div class="absolute inset-0 bg-slate-700"></div>
                 <!-- 強擊區 -->
@@ -231,8 +267,8 @@
                 <!-- 移動游標 -->
                 <div id="qteCursor" class="absolute top-0 bottom-0 w-2 bg-rose-500 border border-white shadow-[0_0_8px_#fff]" style="left: 0%;"></div>
               </div>
-              <button id="btnQteStrike" class="rpg-btn px-6 py-1 text-sm font-bold text-amber-300 border-amber-300">
-                斬擊！(SPACE)
+              <button id="btnQteStrike" class="rpg-btn w-full py-2 text-sm sm:text-base font-bold text-amber-300 border-amber-300">
+                ⚔️ 立即斬擊！(TAP / SPACE)
               </button>
             </div>
           </div>
@@ -297,88 +333,88 @@
         </div>
 
         <!-- 復古戰鬥訊息紀錄 -->
-        <div class="rpg-box p-2.5 flex flex-col justify-between flex-1">
+        <div class="rpg-box p-2 flex flex-col justify-between shrink-0">
           <div class="flex items-center justify-between border-b border-slate-600/80 pb-1 mb-1">
-            <span class="text-xs sm:text-sm font-bold text-slate-300">📜 冒險戰鬥紀錄</span>
+            <span class="text-xs font-bold text-slate-300">📜 冒險戰鬥紀錄</span>
             <span id="enemyTargetName" class="text-xs text-rose-300">鎖定目標：無</span>
           </div>
-          <div id="battleLog" class="h-20 sm:h-24 overflow-y-auto text-xs sm:text-sm space-y-1 pr-1 leading-relaxed">
-            <div class="text-amber-300">歡迎來到火山廢墟競技場！點擊敵人可切換目標，右側功能表可隨時發動攻擊或換裝！</div>
+          <div id="battleLog" class="h-16 sm:h-20 overflow-y-auto text-xs space-y-1 pr-1 leading-relaxed">
+            <div class="text-amber-300">歡迎來到火山廢墟競技場！點擊敵人可切換目標，右側大型觸控按鈕可隨時發動攻擊或換裝！</div>
           </div>
         </div>
       </div>
 
-      <!-- 右側功能表與英雄狀態欄 (4 欄，無需下拉即可一屏操作) -->
-      <aside class="lg:col-span-4 flex flex-col gap-2 sm:gap-3 justify-between">
+      <!-- 右側功能表與英雄狀態欄 (5 欄，專為平板拇指觸控加寬按鈕熱區) -->
+      <aside class="md:col-span-5 flex flex-col gap-2 justify-between min-h-0">
         <!-- 英雄即時數值面板 -->
-        <div class="rpg-box p-3 flex flex-col gap-2.5">
-          <div class="flex items-center justify-between border-b border-slate-600/80 pb-1.5">
-            <div class="flex items-center gap-2">
+        <div class="rpg-box p-2.5 sm:p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between border-b border-slate-600/80 pb-1">
+            <div class="flex items-center gap-1.5">
               <span id="statClassIcon" class="text-base">⚔️</span>
-              <span id="statHeroTitle" class="font-bold text-amber-200 tracking-wider text-sm sm:text-base">AURORA · 戰士</span>
+              <span id="statHeroTitle" class="font-bold text-amber-200 tracking-wider text-xs sm:text-sm">AURORA · 戰士</span>
             </div>
             <span id="statBuffBadge" class="hidden text-xs px-1.5 py-0.5 rounded bg-rose-600/80 text-white animate-pulse">狂暴 +50%</span>
           </div>
 
           <!-- HP 條 -->
-          <div class="flex flex-col gap-1">
-            <div class="flex justify-between text-xs sm:text-sm">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex justify-between text-xs">
               <span class="text-emerald-300 font-bold">HP 生命</span>
               <span><span id="statHp">120</span> / <span id="statMaxHp">120</span></span>
             </div>
-            <div class="w-full h-3.5 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
+            <div class="w-full h-3 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
               <div id="barHp" class="h-full bg-gradient-to-r from-emerald-600 to-lime-400 transition-all duration-200" style="width: 100%"></div>
             </div>
           </div>
 
           <!-- MP 條 -->
-          <div class="flex flex-col gap-1">
-            <div class="flex justify-between text-xs sm:text-sm">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex justify-between text-xs">
               <span class="text-sky-300 font-bold">MP 魔力</span>
               <span><span id="statMp">50</span> / <span id="statMaxMp">50</span></span>
             </div>
-            <div class="w-full h-3.5 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
+            <div class="w-full h-3 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
               <div id="barMp" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-200" style="width: 100%"></div>
             </div>
           </div>
 
           <!-- 攻防暴擊簡表 -->
-          <div class="grid grid-cols-3 gap-1.5 pt-1 text-center text-xs sm:text-sm bg-slate-900/70 rounded p-2 border border-slate-700">
-            <div><div class="text-slate-400 text-[11px]">攻擊 ATK</div><div id="statAtk" class="text-rose-300 font-bold">18</div></div>
-            <div><div class="text-slate-400 text-[11px]">防禦 DEF</div><div id="statDef" class="text-sky-300 font-bold">8</div></div>
-            <div><div class="text-slate-400 text-[11px]">暴擊 CRIT</div><div id="statCrit" class="text-amber-300 font-bold">12%</div></div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs bg-slate-900/70 rounded p-1.5 border border-slate-700">
+            <div><div class="text-slate-400 text-[10px]">攻擊 ATK</div><div id="statAtk" class="text-rose-300 font-bold">18</div></div>
+            <div><div class="text-slate-400 text-[10px]">防禦 DEF</div><div id="statDef" class="text-sky-300 font-bold">8</div></div>
+            <div><div class="text-slate-400 text-[10px]">暴擊 CRIT</div><div id="statCrit" class="text-amber-300 font-bold">12%</div></div>
           </div>
         </div>
 
-        <!-- 右側戰鬥指令功能表 (2x2 大按鈕網格，桌面與平板一屏直達) -->
-        <nav class="rpg-box p-3 flex flex-col gap-2.5 flex-1 justify-center">
+        <!-- 右側戰鬥指令功能表 (平板觸控大按鈕 2x2 網格) -->
+        <nav class="rpg-box p-2.5 sm:p-3 flex flex-col gap-2 flex-1 justify-center">
           <div class="text-xs text-slate-300 font-bold tracking-wider border-b border-slate-600/80 pb-1 flex justify-between items-center">
-            <span>🎮 戰鬥指令功能表</span>
-            <span class="text-[11px] text-amber-300/80">[Space] 快捷攻擊</span>
+            <span>🎮 平板觸控指令區</span>
+            <span class="text-[11px] text-amber-300/80">點擊即出招</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 flex-1">
-            <button id="cmdAttack" class="rpg-btn py-3.5 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 border-amber-300/80">
-              <span class="text-2xl">⚔️</span>
+            <button id="cmdAttack" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 border-amber-300/80">
+              <span class="text-2xl sm:text-3xl">⚔️</span>
               <span>ATTACK</span>
               <span class="text-[11px] text-amber-200/80 font-normal">普通斬擊</span>
             </button>
 
-            <button id="cmdMagic" class="rpg-btn py-3.5 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1">
-              <span class="text-2xl">✨</span>
+            <button id="cmdMagic" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1">
+              <span class="text-2xl sm:text-3xl">✨</span>
               <span>MAGIC</span>
               <span class="text-[11px] text-cyan-200/80 font-normal">職業技能</span>
             </button>
 
-            <button id="cmdItem" class="rpg-btn py-3.5 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
-              <span class="text-2xl">🧪</span>
+            <button id="cmdItem" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
+              <span class="text-2xl sm:text-3xl">🧪</span>
               <span>ITEM</span>
               <span class="text-[11px] text-emerald-200/80 font-normal">藥水補給</span>
               <span id="potionCountBadge" class="absolute top-1.5 right-1.5 bg-rose-600 text-white text-xs px-1.5 rounded-full border border-white">2</span>
             </button>
 
-            <button id="cmdEquip" class="rpg-btn py-3.5 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
-              <span class="text-2xl">🛡️</span>
+            <button id="cmdEquip" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
+              <span class="text-2xl sm:text-3xl">🛡️</span>
               <span>EQUIP</span>
               <span class="text-[11px] text-amber-200/80 font-normal">裝備行囊</span>
               <span id="newEquipDot" class="hidden absolute top-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full border border-slate-900 animate-ping"></span>
@@ -3084,11 +3120,23 @@ function gameLoop(time) {
  */
 document.getElementById('cmdAttack').addEventListener('click', startQTEAttack);
 document.getElementById('btnQteStrike').addEventListener('click', confirmQTE);
+document.getElementById('qteTouchBox').addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  confirmQTE();
+}, { passive: false });
 
-document.getElementById('cmdMagic').addEventListener('click', () => {
-  if (state.turnLock) return;
-  renderSkillModal();
-  document.getElementById('modalMagic').classList.remove('hidden');
+document.getElementById('btnTabletSim').addEventListener('click', () => {
+  const wrapper = document.getElementById('gameWrapper');
+  const label = document.getElementById('tabletSimText');
+  const isSim = wrapper.classList.toggle('tablet-sim-frame');
+  if (isSim) {
+    label.textContent = '平板框:開';
+    addLog('📱 已切換為「平板模擬視角 (1024×768 橫向一屏)」！', 'text-indigo-300');
+  } else {
+    label.textContent = '平板模式';
+    addLog('🖥️ 已切換回「自適應全螢幕平板佈局」。', 'text-indigo-300');
+  }
+  sfx.playTone(isSim ? 600 : 420, 'triangle', 0.08, 0.1);
 });
 
 document.getElementById('cmdItem').addEventListener('click', () => {
@@ -3193,6 +3241,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.onload = function () {
+  // 預設啟動平板一屏式模擬外框預覽 (可在頂部按「📱 平板框:開」隨時切換全屏)
+  const wrapper = document.getElementById('gameWrapper');
+  if (window.innerWidth >= 1024) {
+    wrapper.classList.add('tablet-sim-frame');
+    document.getElementById('tabletSimText').textContent = '平板框:開';
+  }
   syncPlayerVitals();
   spawnWave();
   updateUI();
