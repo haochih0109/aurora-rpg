@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>奧蘿拉：火山廢墟傳說 | 16-Bit 格鬥打怪升級 RPG</title>
+  <title>奧蘿拉：火山廢墟傳說 v1.03a | 16-Bit 格鬥打怪升級 RPG</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,24 +55,6 @@
         0 0 0 3px #4b5563,
         0 20px 50px rgba(0, 0, 0, 0.85);
       overflow: hidden;
-    }
-
-    canvas {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      background-color: #0b0a10;
-      color: #f4f6ff;
-      font-family: var(--pixel-font);
-      overflow-x: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
     }
 
     /* 復古 RPG 邊框盒子 */
@@ -180,6 +162,7 @@
     <!-- 頂部狀態欄 (HUD - 平板觸控友好編排) -->
     <header class="rpg-box px-2.5 py-1.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-1.5 text-xs sm:text-sm tracking-wider">
       <div class="flex items-center gap-x-3 sm:gap-x-4 gap-y-1 flex-wrap">
+        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/70 text-amber-300 text-[11px] font-bold">v1.03a</span>
         <div>
           <span class="text-slate-300">SCORE:</span>
           <span id="hudScore" class="text-amber-300 font-bold">00000</span>
@@ -207,6 +190,10 @@
           </div>
         </div>
 
+        <button id="btnLangToggle" onclick="toggleLanguage()" class="rpg-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 border-sky-400/80 text-sky-200" title="切換繁體中文 / English">
+          <span>🌐</span><span id="langToggleText">EN</span>
+        </button>
+
         <button id="btnTabletSim" class="rpg-btn px-2 py-1 text-xs sm:text-sm flex items-center gap-1 border-indigo-400/80 text-indigo-200" title="切換平板模擬框 (1024×768 橫向平板視角)">
           <span>📱</span><span id="tabletSimText">平板模式</span>
         </button>
@@ -223,7 +210,7 @@
           👤
         </button>
 
-        <button id="btnSaveGame" class="rpg-btn px-2 py-1 text-xs sm:text-sm border-amber-400/70" title="立即儲存冒險進度">
+        <button id="btnSaveGame" class="rpg-btn px-2 py-1 text-xs sm:text-sm border-amber-400/70" title="開啟 3 欄位存檔 / 讀檔視窗">
           💾
         </button>
 
@@ -232,7 +219,7 @@
         </button>
 
         <button id="btnQuitGame" class="rpg-btn px-2 py-1 text-xs sm:text-sm border-rose-400/70 text-rose-200" title="退出當前冒險並返回主選單">
-          🚪 退出
+          🚪 <span id="quitBtnText">退出</span>
         </button>
 
         <button id="btnSound" class="rpg-btn px-2 py-1 text-xs sm:text-sm" title="音效開關">
@@ -286,40 +273,37 @@
             <div class="text-2xl sm:text-4xl font-bold text-cyan-300 tracking-widest drop-shadow-[0_3px_0_#000]">
               ⏸️ GAME PAUSED
             </div>
-            <p class="text-xs sm:text-sm text-slate-300">戰鬥與自動攻擊已暫停，可隨時儲存進度</p>
+            <p id="pauseDescText" class="text-xs sm:text-sm text-slate-300">戰鬥與自動攻擊已暫停，可隨時儲存進度</p>
             <div class="flex flex-wrap justify-center gap-2.5 mt-1">
               <button onclick="togglePause()" class="rpg-btn px-4 py-2 text-sm font-bold text-emerald-300 border-emerald-400">
-                ▶️ 繼續戰鬥 (P)
+                <span id="pauseResumeText">▶️ 繼續戰鬥 (P)</span>
               </button>
-              <button onclick="saveGame(true)" class="rpg-btn px-4 py-2 text-sm font-bold text-amber-300 border-amber-400">
-                💾 儲存進度
-              </button>
-              <button id="btnPauseLoad" onclick="loadGame()" class="rpg-btn px-4 py-2 text-sm font-bold text-sky-300 border-sky-400">
-                📂 讀取存檔
+              <button onclick="openSaveSlotsModal('save')" class="rpg-btn px-4 py-2 text-sm font-bold text-amber-300 border-amber-400">
+                <span id="pauseSaveText">💾 存檔 / 讀檔 (3欄位)</span>
               </button>
               <button onclick="requestQuitGame()" class="rpg-btn px-4 py-2 text-sm font-bold text-rose-300 border-rose-400">
-                🚪 退出至主畫面
+                <span id="pauseQuitText">🚪 退出至主畫面</span>
               </button>
             </div>
           </div>
 
           <!-- 退出遊戲確認視窗 (自訂 RPG 對話框，不使用 confirm) -->
           <div id="quitConfirmOverlay" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center z-40 gap-3 p-4 text-center">
-            <div class="text-xl sm:text-2xl font-bold text-rose-300 tracking-wider">
+            <div id="quitTitleText" class="text-xl sm:text-2xl font-bold text-rose-300 tracking-wider">
               🚪 確定要退出當前冒險嗎？
             </div>
-            <p class="text-xs sm:text-sm text-slate-300 max-w-sm">
+            <p id="quitDescText" class="text-xs sm:text-sm text-slate-300 max-w-sm">
               退出將結束目前場次並返回角色創建主選單（未儲存的進度將會遺失）。
             </p>
             <div class="flex flex-wrap justify-center gap-2.5 mt-1">
               <button onclick="saveAndQuitGame()" class="rpg-btn px-4 py-2 text-xs sm:text-sm font-bold text-amber-300 border-amber-400">
-                💾 存檔並退出
+                <span id="quitSaveBtnText">💾 存檔並退出</span>
               </button>
               <button onclick="confirmQuitGame()" class="rpg-btn px-4 py-2 text-xs sm:text-sm font-bold text-rose-300 border-rose-400">
-                🚪 直接退出
+                <span id="quitDirectBtnText">🚪 直接退出</span>
               </button>
               <button onclick="cancelQuitGame()" class="rpg-btn px-4 py-2 text-xs sm:text-sm font-bold text-slate-200">
-                ↩️ 取消返回
+                <span id="quitCancelBtnText">↩️ 取消返回</span>
               </button>
             </div>
           </div>
@@ -335,7 +319,7 @@
         <!-- 復古戰鬥訊息紀錄 -->
         <div class="rpg-box p-2 flex flex-col justify-between shrink-0">
           <div class="flex items-center justify-between border-b border-slate-600/80 pb-1 mb-1">
-            <span class="text-xs font-bold text-slate-300">📜 冒險戰鬥紀錄</span>
+            <span id="logHeaderTitle" class="text-xs font-bold text-slate-300">📜 冒險戰鬥紀錄</span>
             <span id="enemyTargetName" class="text-xs text-rose-300">鎖定目標：無</span>
           </div>
           <div id="battleLog" class="h-16 sm:h-20 overflow-y-auto text-xs space-y-1 pr-1 leading-relaxed">
@@ -359,7 +343,7 @@
           <!-- HP 條 -->
           <div class="flex flex-col gap-0.5">
             <div class="flex justify-between text-xs">
-              <span class="text-emerald-300 font-bold">HP 生命</span>
+              <span id="labelHp" class="text-emerald-300 font-bold">HP 生命</span>
               <span><span id="statHp">120</span> / <span id="statMaxHp">120</span></span>
             </div>
             <div class="w-full h-3 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
@@ -370,7 +354,7 @@
           <!-- MP 條 -->
           <div class="flex flex-col gap-0.5">
             <div class="flex justify-between text-xs">
-              <span class="text-sky-300 font-bold">MP 魔力</span>
+              <span id="labelMp" class="text-sky-300 font-bold">MP 魔力</span>
               <span><span id="statMp">50</span> / <span id="statMaxMp">50</span></span>
             </div>
             <div class="w-full h-3 bg-slate-900 border-2 border-slate-500 rounded-sm overflow-hidden">
@@ -380,43 +364,43 @@
 
           <!-- 攻防暴擊簡表 -->
           <div class="grid grid-cols-3 gap-1.5 text-center text-xs bg-slate-900/70 rounded p-1.5 border border-slate-700">
-            <div><div class="text-slate-400 text-[10px]">攻擊 ATK</div><div id="statAtk" class="text-rose-300 font-bold">18</div></div>
-            <div><div class="text-slate-400 text-[10px]">防禦 DEF</div><div id="statDef" class="text-sky-300 font-bold">8</div></div>
-            <div><div class="text-slate-400 text-[10px]">暴擊 CRIT</div><div id="statCrit" class="text-amber-300 font-bold">12%</div></div>
+            <div><div id="labelAtk" class="text-slate-400 text-[10px]">攻擊 ATK</div><div id="statAtk" class="text-rose-300 font-bold">18</div></div>
+            <div><div id="labelDef" class="text-slate-400 text-[10px]">防禦 DEF</div><div id="statDef" class="text-sky-300 font-bold">8</div></div>
+            <div><div id="labelCrit" class="text-slate-400 text-[10px]">暴擊 CRIT</div><div id="statCrit" class="text-amber-300 font-bold">12%</div></div>
           </div>
         </div>
 
         <!-- 右側戰鬥指令功能表 (平板觸控大按鈕 2x2 網格) -->
         <nav class="rpg-box p-2.5 sm:p-3 flex flex-col gap-2 flex-1 justify-center">
           <div class="text-xs text-slate-300 font-bold tracking-wider border-b border-slate-600/80 pb-1 flex justify-between items-center">
-            <span>🎮 平板觸控指令區</span>
-            <span class="text-[11px] text-amber-300/80">點擊即出招</span>
+            <span id="cmdPadTitle">🎮 平板觸控指令區</span>
+            <span id="cmdPadHint" class="text-[11px] text-amber-300/80">點擊即出招</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 flex-1">
             <button id="cmdAttack" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 border-amber-300/80">
               <span class="text-2xl sm:text-3xl">⚔️</span>
               <span>ATTACK</span>
-              <span class="text-[11px] text-amber-200/80 font-normal">普通斬擊</span>
+              <span id="cmdAttackSub" class="text-[11px] text-amber-200/80 font-normal">普通斬擊</span>
             </button>
 
             <button id="cmdMagic" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1">
               <span class="text-2xl sm:text-3xl">✨</span>
               <span>MAGIC</span>
-              <span class="text-[11px] text-cyan-200/80 font-normal">職業技能</span>
+              <span id="cmdMagicSub" class="text-[11px] text-cyan-200/80 font-normal">職業技能</span>
             </button>
 
             <button id="cmdItem" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
               <span class="text-2xl sm:text-3xl">🧪</span>
               <span>ITEM</span>
-              <span class="text-[11px] text-emerald-200/80 font-normal">藥水補給</span>
+              <span id="cmdItemSub" class="text-[11px] text-emerald-200/80 font-normal">藥水補給</span>
               <span id="potionCountBadge" class="absolute top-1.5 right-1.5 bg-rose-600 text-white text-xs px-1.5 rounded-full border border-white">2</span>
             </button>
 
             <button id="cmdEquip" class="rpg-btn py-3 sm:py-4 px-2 text-base sm:text-lg font-bold tracking-wider flex flex-col items-center justify-center gap-1 relative">
               <span class="text-2xl sm:text-3xl">🛡️</span>
               <span>EQUIP</span>
-              <span class="text-[11px] text-amber-200/80 font-normal">裝備行囊</span>
+              <span id="cmdEquipSub" class="text-[11px] text-amber-200/80 font-normal">裝備行囊</span>
               <span id="newEquipDot" class="hidden absolute top-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full border border-slate-900 animate-ping"></span>
             </button>
           </div>
@@ -425,23 +409,31 @@
     </div>
   </div>
 
-  <!-- ================= 彈出式視窗區 (角色創建 / 技能 / 道具 / 裝備 / 戰利品 / 遊戲結束) ================= -->
+  <!-- ================= 彈出式視窗區 (角色創建 / 存檔槽 / 技能 / 道具 / 裝備 / 戰利品 / 遊戲結束) ================= -->
 
   <!-- 0. 角色創建與職業選擇視窗 Modal -->
   <div id="modalCharCreate" class="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-3">
     <div class="rpg-box w-full max-w-2xl p-4 sm:p-5 flex flex-col gap-3 sm:gap-4 border-amber-400 max-h-[95vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-600 pb-2">
+      <div class="flex justify-between items-center border-b border-slate-600 pb-2 gap-2">
         <div>
-          <h1 class="text-lg sm:text-2xl font-bold text-amber-300 tracking-wider">⚔️ 創建你的 16-BIT 傳奇英雄</h1>
-          <p class="text-xs text-slate-300 mt-0.5">選擇性別與職業，開啟火山廢墟打怪掉寶之旅</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="createTitle" class="text-lg sm:text-2xl font-bold text-amber-300 tracking-wider">⚔️ 創建你的 16-BIT 傳奇英雄</h1>
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold">1.03a版</span>
+          </div>
+          <p id="createSubtitle" class="text-xs text-slate-300 mt-0.5">選擇性別與職業，開啟火山廢墟打怪掉寶之旅</p>
         </div>
-        <button id="btnCloseCharCreate" onclick="closeCharCreateModal()" class="hidden rpg-btn px-2.5 py-1 text-sm">✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="toggleLanguage()" class="rpg-btn px-2.5 py-1 text-xs font-bold text-sky-200 border-sky-400">
+            🌐 <span id="createLangText">EN</span>
+          </button>
+          <button id="btnCloseCharCreate" onclick="closeCharCreateModal()" class="hidden rpg-btn px-2.5 py-1 text-sm">✕</button>
+        </div>
       </div>
 
       <!-- 性別與名稱設定 -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-900/75 p-3 rounded border border-slate-700">
         <div class="sm:col-span-6 flex flex-col gap-1.5">
-          <label class="text-xs text-amber-200 font-bold">1. 選擇性別 (影響外觀與聲線)</label>
+          <label id="createGenderLabel" class="text-xs text-amber-200 font-bold">1. 選擇性別 (影響外觀與聲線)</label>
           <div class="grid grid-cols-2 gap-2">
             <button id="selectGenderFemale" onclick="selectCreateGender('female')" class="rpg-btn py-2 text-sm font-bold border-amber-400 text-amber-200">
               ♀ 女性英雄
@@ -452,11 +444,11 @@
           </div>
         </div>
         <div class="sm:col-span-6 flex flex-col gap-1.5">
-          <label for="inputHeroName" class="text-xs text-amber-200 font-bold">2. 英雄名稱</label>
+          <label id="createNameLabel" for="inputHeroName" class="text-xs text-amber-200 font-bold">2. 英雄名稱</label>
           <div class="flex gap-1.5">
             <input id="inputHeroName" type="text" maxlength="12" value="AURORA"
               class="flex-1 min-w-0 bg-slate-950 border-2 border-slate-500 focus:border-amber-400 outline-none rounded px-3 py-1.5 text-sm sm:text-base text-white font-bold tracking-wider" />
-            <button type="button" onclick="generateRandomHeroName()" class="rpg-btn px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-200 shrink-0" title="隨機產生符合性別的英雄名稱">
+            <button id="btnRandomName" type="button" onclick="generateRandomHeroName()" class="rpg-btn px-3 py-1.5 text-xs sm:text-sm font-bold text-amber-200 shrink-0" title="隨機產生符合性別的英雄名稱">
               🎲 隨機
             </button>
           </div>
@@ -465,18 +457,32 @@
 
       <!-- 四大職業卡片選擇 -->
       <div class="flex flex-col gap-1.5">
-        <label class="text-xs text-amber-200 font-bold">3. 選擇冒險職業 (不同職業擁有專屬武器、技能與被動特性)</label>
+        <label id="createJobLabel" class="text-xs text-amber-200 font-bold">3. 選擇冒險職業 (不同職業擁有專屬武器、技能與被動特性)</label>
         <div id="classCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2.5">
-        <button onclick="confirmCharacterCreation()" class="rpg-btn flex-1 py-3 text-base sm:text-lg font-bold text-amber-300 border-amber-400 tracking-widest">
+        <button id="btnStartAdventure" onclick="confirmCharacterCreation()" class="rpg-btn flex-1 py-3 text-base sm:text-lg font-bold text-amber-300 border-amber-400 tracking-widest">
           🔥 踏入火山廢墟競技場！
         </button>
-        <button id="btnLoadFromStart" onclick="loadGame()" class="hidden rpg-btn px-4 py-3 text-sm sm:text-base font-bold text-sky-300 border-sky-400">
-          📂 繼續上次存檔 (<span id="startSaveSummary">LV.1</span>)
+        <button id="btnLoadFromStart" onclick="openSaveSlotsModal('load')" class="hidden rpg-btn px-4 py-3 text-sm sm:text-base font-bold text-sky-300 border-sky-400">
+          📂 <span id="startLoadText">讀取冒險紀錄</span> (<span id="startSaveSummary">1/3</span>)
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- 0.5 三欄位存檔 / 讀檔管理視窗 Modal -->
+  <div id="modalSaveSlots" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3">
+    <div class="rpg-box w-full max-w-lg p-4 flex flex-col gap-3 border-amber-400">
+      <div class="flex justify-between items-center border-b border-slate-600 pb-2">
+        <div>
+          <h2 id="saveSlotsTitle" class="text-lg font-bold text-amber-300">💾 冒險紀錄管理 (3 個存檔欄位 · v1.03a)</h2>
+          <p id="saveSlotsSubtitle" class="text-xs text-slate-300">可儲存或讀取最多 3 組不同的英雄冒險進度</p>
+        </div>
+        <button onclick="closeSaveSlotsModal()" class="rpg-btn px-2.5 py-0.5 text-sm">✕</button>
+      </div>
+      <div id="saveSlotsContainer" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
     </div>
   </div>
 
@@ -906,50 +912,6 @@ const EQUIP_TEMPLATES = [
   { slot: 'accessory', baseName: '女神幸運護符', icon: '🍀', crit: 6, luck: 15, hp: 20 }
 ];
 
-const SKILLS_DB = [
-  {
-    id: 'holy_slash',
-    name: '聖光十字斬',
-    unlockLv: 1,
-    mpCost: 14,
-    mult: 1.75,
-    hits: 1,
-    color: '#fde047',
-    desc: '凝聚劍氣斬出聖光，造成 175% 物理與神聖傷害。'
-  },
-  {
-    id: 'blade_storm',
-    name: '連環幻影劍舞',
-    unlockLv: 2,
-    mpCost: 22,
-    mult: 0.85,
-    hits: 3,
-    color: '#38bdf8',
-    desc: '高速揮舞長劍連續劈砍 3 次，每次造成 85% 傷害。'
-  },
-  {
-    id: 'aegis_heal',
-    name: '獅心聖盾禱言',
-    unlockLv: 3,
-    mpCost: 20,
-    mult: 0,
-    healRatio: 0.42,
-    color: '#4ade80',
-    desc: '舉起獅子紋盾祈禱，立即恢復 42% 最大生命值並獲得護盾。'
-  },
-  {
-    id: 'meteor_judgment',
-    name: '火山天罰爆裂',
-    unlockLv: 5,
-    mpCost: 35,
-    mult: 2.9,
-    hits: 1,
-    isAoe: true,
-    color: '#fb7185',
-    desc: '引動火山熔岩之力轟擊全場敵人，造成毀滅性 290% 傷害！'
-  }
-];
-
 const MONSTER_TYPES = {
   goblin: {
     type: 'goblin',
@@ -1020,12 +982,14 @@ const state = {
   wave: 1,
   lives: 3,
   coins: 120,
+  lang: 'zh', // 'zh' | 'en'
   autoBattle: false,
   autoHeal: true, // 全局自動補血開關 (預設開啟)
   isPaused: false, // 暫停狀態
   hasCreatedHero: false,
   turnLock: false, // 動畫播放中鎖定按鈕
   pendingLoot: [], // 尚未領取的戰利品
+  activeSaveSlot: 0, // 目前使用的存檔欄位 (0, 1, 2)
 
   player: {
     name: 'AURORA',
@@ -1545,7 +1509,7 @@ async function postPlayerAction() {
       addLog(`🏰 突破火山關卡！進入第 ${state.stage} 區域！`, 'text-cyan-300 font-bold');
     }
     spawnWave();
-    saveGame(false); // 過關自動靜默存檔
+    saveToSlot(state.activeSaveSlot, false); // 過關自動靜默存檔至目前欄位
     state.turnLock = false;
     updateUI();
     scheduleAutoBattle();
@@ -1748,8 +1712,12 @@ function selectCreateJob(jobId) {
 }
 
 function renderCharCreateUI() {
+  const isEn = state.lang === 'en';
   const fBtn = document.getElementById('selectGenderFemale');
   const mBtn = document.getElementById('selectGenderMale');
+
+  fBtn.textContent = isEn ? '♀ Female Hero' : '♀ 女性英雄';
+  mBtn.textContent = isEn ? '♂ Male Hero' : '♂ 男性英雄';
 
   if (draftCreateState.gender === 'female') {
     fBtn.classList.add('border-amber-400', 'text-amber-200');
@@ -1758,6 +1726,14 @@ function renderCharCreateUI() {
     mBtn.classList.add('border-amber-400', 'text-amber-200');
     fBtn.classList.remove('border-amber-400', 'text-amber-200');
   }
+
+  const jobNamesEn = { warrior: 'Warrior', mage: 'Mage', archer: 'Archer', support: 'Support' };
+  const jobDescEn = {
+    warrior: 'Iron Bastion: High HP & DEF, wields Holy Sword & Lion Shield for heavy melee strikes.',
+    mage: 'Arcane Resonance: Fires magic bolts & regenerates +6 MP per turn with high AoE burst.',
+    archer: 'Hawkeye Volley: High CRIT rate with 35% chance to fire an extra wind arrow.',
+    support: 'Angelic Auto-Heal: Automatically casts free Holy Heal (+16% Max HP) every turn!'
+  };
 
   const grid = document.getElementById('classCardsGrid');
   grid.innerHTML = '';
@@ -1772,20 +1748,24 @@ function renderCharCreateUI() {
         : 'bg-slate-900/80 border-slate-700 hover:border-slate-500'
     }`;
 
+    const displayName = isEn ? jobNamesEn[cls.id] : cls.name;
+    const displayDesc = isEn ? jobDescEn[cls.id] : cls.passiveDesc;
+    const selectedTag = isEn ? 'Selected' : '已選擇';
+
     card.innerHTML = `
       <div class="flex items-center justify-between">
         <div class="font-bold text-base ${selected ? 'text-amber-300' : 'text-slate-100'}">
-          ${cls.icon} ${cls.name}
+          ${cls.icon} ${displayName}
         </div>
-        ${selected ? '<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400">已選擇</span>' : ''}
+        ${selected ? `<span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400">${selectedTag}</span>` : ''}
       </div>
       <div class="grid grid-cols-4 gap-1 text-center text-xs bg-slate-950/70 rounded p-1.5 my-2 border border-slate-800">
         <div><span class="text-slate-400">HP</span> <span class="text-emerald-300 font-bold">${cls.baseMaxHp}</span></div>
         <div><span class="text-slate-400">MP</span> <span class="text-sky-300 font-bold">${cls.baseMaxMp}</span></div>
-        <div><span class="text-slate-400">攻</span> <span class="text-rose-300 font-bold">${cls.baseAtk}</span></div>
-        <div><span class="text-slate-400">暴</span> <span class="text-amber-300 font-bold">${cls.baseCrit}%</span></div>
+        <div><span class="text-slate-400">${isEn ? 'ATK' : '攻'}</span> <span class="text-rose-300 font-bold">${cls.baseAtk}</span></div>
+        <div><span class="text-slate-400">${isEn ? 'CRIT' : '暴'}</span> <span class="text-amber-300 font-bold">${cls.baseCrit}%</span></div>
       </div>
-      <div class="text-xs text-slate-300 leading-relaxed">${cls.passiveDesc}</div>
+      <div class="text-xs text-slate-300 leading-relaxed">${displayDesc}</div>
     `;
     grid.appendChild(card);
   });
@@ -1915,21 +1895,44 @@ function buyPotion(potionId, price) {
 
 /**
  * ============================================================================
- * 存檔 / 讀檔 與 暫停控制系統
+ * 三欄位存檔 / 讀檔 與 暫停控制系統 (v1.03a)
  * ============================================================================
  */
-const SAVE_STORAGE_KEY = 'aurora_volcano_rpg_save_v1';
+const SAVE_SLOTS_KEY = 'aurora_volcano_rpg_slots_v103a';
+const LEGACY_SAVE_KEY = 'aurora_volcano_rpg_save_v1';
+const MAX_SAVE_SLOTS = 3;
 
-function saveGame(manual = true) {
+function getAllSaveSlots() {
   try {
+    const raw = localStorage.getItem(SAVE_SLOTS_KEY);
+    let slots = raw ? JSON.parse(raw) : [null, null, null];
+    if (!Array.isArray(slots)) slots = [null, null, null];
+    while (slots.length < MAX_SAVE_SLOTS) slots.push(null);
+
+    // 若偵測到舊版單一存檔且 3 欄位皆空，自動遷移至紀錄槽 1
+    const legacy = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (legacy && !slots[0] && !slots[1] && !slots[2]) {
+      slots[0] = JSON.parse(legacy);
+      localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    }
+    return slots.slice(0, MAX_SAVE_SLOTS);
+  } catch (e) {
+    return [null, null, null];
+  }
+}
+
+function saveToSlot(slotIndex, manual = true) {
+  try {
+    const slots = getAllSaveSlots();
     const saveData = {
-      version: 1,
+      version: '1.03a',
       savedAt: new Date().toLocaleString('zh-TW', { hour12: false }),
       score: state.score,
       stage: state.stage,
       wave: state.wave,
       lives: state.lives,
       coins: state.coins,
+      lang: state.lang,
       autoHeal: state.autoHeal,
       player: {
         name: state.player.name,
@@ -1952,27 +1955,34 @@ function saveGame(manual = true) {
         equipBag: state.player.equipBag
       }
     };
-    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveData));
+    slots[slotIndex] = saveData;
+    state.activeSaveSlot = slotIndex;
+    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
     refreshSaveLoadButtons();
     if (manual) {
       sfx.lootDrop(false);
-      showCenterBanner('GAME SAVED!');
-      addLog(`💾 冒險進度已成功儲存！(${saveData.player.name} LV.${saveData.player.level} | ${saveData.stage}-${saveData.wave}波)`, 'text-amber-300 font-bold');
+      showCenterBanner(`SLOT ${slotIndex + 1} SAVED!`);
+      const msg = state.lang === 'en'
+        ? `💾 Progress saved to Slot ${slotIndex + 1}! (${saveData.player.name} LV.${saveData.player.level} | Wave ${saveData.stage}-${saveData.wave})`
+        : `💾 已儲存至【紀錄槽 ${slotIndex + 1}】！(${saveData.player.name} LV.${saveData.player.level} | ${saveData.stage}-${saveData.wave}波)`;
+      addLog(msg, 'text-amber-300 font-bold');
+      renderSaveSlotsModal();
     }
   } catch (err) {
-    if (manual) addLog('⚠️ 無法寫入本地存檔，請確認瀏覽器權限。', 'text-rose-400');
+    if (manual) addLog(state.lang === 'en' ? '⚠️ Failed to write save data.' : '⚠️ 無法寫入本地存檔，請確認瀏覽器權限。', 'text-rose-400');
   }
 }
 
-function loadGame() {
+function loadFromSlot(slotIndex) {
   try {
-    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
-    if (!raw) {
-      addLog('⚠️ 找不到任何存檔紀錄！', 'text-rose-400');
+    const slots = getAllSaveSlots();
+    const data = slots[slotIndex];
+    if (!data) {
+      addLog(state.lang === 'en' ? '⚠️ This save slot is empty!' : '⚠️ 此存檔欄位尚無紀錄！', 'text-rose-400');
       return;
     }
-    const data = JSON.parse(raw);
 
+    state.activeSaveSlot = slotIndex;
     state.score = data.score || 0;
     state.stage = data.stage || 1;
     state.wave = data.wave || 1;
@@ -1993,6 +2003,7 @@ function loadGame() {
     });
 
     syncPlayerVitals();
+    closeSaveSlotsModal();
     document.getElementById('modalCharCreate').classList.add('hidden');
     document.getElementById('modalGameOver').classList.add('hidden');
     document.getElementById('qteOverlay').classList.add('hidden');
@@ -2005,30 +2016,189 @@ function loadGame() {
     sfx.levelUp();
     spawnWave();
     updateUI();
-    addLog(`📂 成功讀取存檔！歡迎回來，${state.player.name} (LV.${state.player.level}，存檔時間：${data.savedAt || '先前'})`, 'text-sky-300 font-bold');
+    const msg = state.lang === 'en'
+      ? `📂 Loaded Slot ${slotIndex + 1}! Welcome back, ${state.player.name} (LV.${state.player.level})`
+      : `📂 成功讀取【紀錄槽 ${slotIndex + 1}】！歡迎回來，${state.player.name} (LV.${state.player.level})`;
+    addLog(msg, 'text-sky-300 font-bold');
   } catch (err) {
-    addLog('⚠️ 讀取存檔失敗，存檔資料可能已損毀。', 'text-rose-400');
+    addLog(state.lang === 'en' ? '⚠️ Failed to load save data.' : '⚠️ 讀取存檔失敗，存檔資料可能已損毀。', 'text-rose-400');
   }
+}
+
+function deleteSlot(slotIndex) {
+  try {
+    const slots = getAllSaveSlots();
+    slots[slotIndex] = null;
+    localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+    refreshSaveLoadButtons();
+    renderSaveSlotsModal();
+    sfx.playTone(260, 'square', 0.08, 0.08);
+  } catch (e) {}
+}
+
+let currentSaveModalMode = 'both';
+function openSaveSlotsModal(mode = 'both') {
+  currentSaveModalMode = mode;
+  renderSaveSlotsModal();
+  document.getElementById('modalSaveSlots').classList.remove('hidden');
+}
+
+function closeSaveSlotsModal() {
+  document.getElementById('modalSaveSlots').classList.add('hidden');
+}
+
+function renderSaveSlotsModal() {
+  const isEn = state.lang === 'en';
+  const slots = getAllSaveSlots();
+  const container = document.getElementById('saveSlotsContainer');
+  container.innerHTML = '';
+
+  const jobNamesEn = { warrior: 'Warrior', mage: 'Mage', archer: 'Archer', support: 'Support' };
+
+  slots.forEach((data, idx) => {
+    const card = document.createElement('div');
+    const isCurrent = state.activeSaveSlot === idx && data;
+    card.className = `p-3 rounded border-2 ${isCurrent ? 'bg-slate-800 border-amber-400/80' : 'bg-slate-900/90 border-slate-700'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5`;
+
+    if (data) {
+      const cls = CLASS_DB[data.player?.job] || CLASS_DB.warrior;
+      const genderIcon = data.player?.gender === 'male' ? '♂' : '♀';
+      const clsLabel = isEn ? jobNamesEn[cls.id] : cls.name;
+      card.innerHTML = `
+        <div class="space-y-0.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-400/50">
+              ${isEn ? `SLOT ${idx + 1}` : `紀錄槽 ${idx + 1}`}
+            </span>
+            <span class="font-bold text-sm text-white">${cls.icon} ${data.player?.name || 'HERO'} (${genderIcon}${clsLabel})</span>
+            <span class="text-xs text-emerald-300 font-bold">LV.${data.player?.level || 1}</span>
+          </div>
+          <div class="text-xs text-slate-300">
+            WAVE ${data.stage || 1}-${data.wave || 1} · COINS ${data.coins ?? 0} · SCORE ${data.score ?? 0}
+          </div>
+          <div class="text-[11px] text-slate-400">🕒 ${data.savedAt || ''} (v${data.version || '1.03a'})</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${state.hasCreatedHero ? `<button onclick="saveToSlot(${idx}, true)" class="rpg-btn px-2.5 py-1.5 text-xs font-bold text-amber-300">${isEn ? 'Overwrite' : '覆蓋存檔'}</button>` : ''}
+          <button onclick="loadFromSlot(${idx})" class="rpg-btn px-2.5 py-1.5 text-xs font-bold text-sky-300 border-sky-400">${isEn ? 'Load' : '讀取'}</button>
+          <button onclick="deleteSlot(${idx})" class="rpg-btn px-2 py-1.5 text-xs text-rose-300" title="${isEn ? 'Delete' : '刪除'}">🗑️</button>
+        </div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold border border-slate-600">
+            ${isEn ? `SLOT ${idx + 1}` : `紀錄槽 ${idx + 1}`}
+          </span>
+          <span class="text-xs text-slate-400 ml-2">${isEn ? '— Empty Slot —' : '— 空白存檔欄位 —'}</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${state.hasCreatedHero ? `<button onclick="saveToSlot(${idx}, true)" class="rpg-btn px-3 py-1.5 text-xs font-bold text-emerald-300 border-emerald-400">${isEn ? 'Save Here' : '儲存至此欄'}</button>` : ''}
+        </div>
+      `;
+    }
+    container.appendChild(card);
+  });
+}
+
+function saveGame(manual = true) {
+  if (manual) {
+    openSaveSlotsModal('both');
+  } else {
+    saveToSlot(state.activeSaveSlot, false);
+  }
+}
+
+function loadGame() {
+  openSaveSlotsModal('load');
 }
 
 function refreshSaveLoadButtons() {
   try {
-    const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+    const slots = getAllSaveSlots();
+    const usedCount = slots.filter(Boolean).length;
     const startBtn = document.getElementById('btnLoadFromStart');
-    const pauseLoadBtn = document.getElementById('btnPauseLoad');
-    if (raw) {
-      const data = JSON.parse(raw);
-      const clsName = CLASS_DB[data.player?.job]?.name || '英雄';
-      if (startBtn) {
+    if (startBtn) {
+      if (usedCount > 0) {
         startBtn.classList.remove('hidden');
-        document.getElementById('startSaveSummary').textContent = `${data.player?.name || 'HERO'} LV.${data.player?.level || 1} ${clsName}`;
+        document.getElementById('startSaveSummary').textContent = `${usedCount}/${MAX_SAVE_SLOTS}`;
+      } else {
+        startBtn.classList.add('hidden');
       }
-      if (pauseLoadBtn) pauseLoadBtn.disabled = false;
-    } else {
-      if (startBtn) startBtn.classList.add('hidden');
-      if (pauseLoadBtn) pauseLoadBtn.disabled = true;
     }
   } catch (e) {}
+}
+
+/**
+ * ============================================================================
+ * 中英文即時切換系統 (zh / en)
+ * ============================================================================
+ */
+function toggleLanguage() {
+  state.lang = state.lang === 'zh' ? 'en' : 'zh';
+  sfx.playTone(state.lang === 'en' ? 680 : 520, 'triangle', 0.08, 0.09);
+  applyLanguage();
+  updateUI();
+  if (!document.getElementById('modalCharCreate').classList.contains('hidden')) {
+    renderCharCreateUI();
+  }
+  if (!document.getElementById('modalSaveSlots').classList.contains('hidden')) {
+    renderSaveSlotsModal();
+  }
+}
+
+function applyLanguage() {
+  const isEn = state.lang === 'en';
+  document.documentElement.lang = isEn ? 'en' : 'zh-Hant';
+  document.getElementById('langToggleText').textContent = isEn ? '繁中' : 'EN';
+  document.getElementById('createLangText').textContent = isEn ? '繁中' : 'EN';
+
+  // 頂部與系統按鈕
+  const isSim = document.getElementById('gameWrapper').classList.contains('tablet-sim-frame');
+  document.getElementById('tabletSimText').textContent = isEn
+    ? (isSim ? 'Tablet:ON' : 'Tablet')
+    : (isSim ? '平板框:開' : '平板模式');
+  document.getElementById('quitBtnText').textContent = isEn ? 'Quit' : '退出';
+
+  // 暫停與退出對話框
+  document.getElementById('pauseDescText').textContent = isEn ? 'Battle & auto-attack paused. Save anytime.' : '戰鬥與自動攻擊已暫停，可隨時儲存進度';
+  document.getElementById('pauseResumeText').textContent = isEn ? '▶️ Resume (P)' : '▶️ 繼續戰鬥 (P)';
+  document.getElementById('pauseSaveText').textContent = isEn ? '💾 Save / Load (3 Slots)' : '💾 存檔 / 讀檔 (3欄位)';
+  document.getElementById('pauseQuitText').textContent = isEn ? '🚪 Quit to Title' : '🚪 退出至主畫面';
+
+  document.getElementById('quitTitleText').textContent = isEn ? '🚪 Quit current adventure?' : '🚪 確定要退出當前冒險嗎？';
+  document.getElementById('quitDescText').textContent = isEn ? 'Unsaved progress will be lost when returning to hero creation.' : '退出將結束目前場次並返回角色創建主選單（未儲存的進度將會遺失）。';
+  document.getElementById('quitSaveBtnText').textContent = isEn ? '💾 Save & Quit' : '💾 存檔並退出';
+  document.getElementById('quitDirectBtnText').textContent = isEn ? '🚪 Quit Now' : '🚪 直接退出';
+  document.getElementById('quitCancelBtnText').textContent = isEn ? '↩️ Cancel' : '↩️ 取消返回';
+
+  // 右側數值與指令按鈕
+  document.getElementById('logHeaderTitle').textContent = isEn ? '📜 Battle Log' : '📜 冒險戰鬥紀錄';
+  document.getElementById('labelHp').textContent = isEn ? 'HP Health' : 'HP 生命';
+  document.getElementById('labelMp').textContent = isEn ? 'MP Mana' : 'MP 魔力';
+  document.getElementById('labelAtk').textContent = isEn ? 'ATK' : '攻擊 ATK';
+  document.getElementById('labelDef').textContent = isEn ? 'DEF' : '防禦 DEF';
+  document.getElementById('labelCrit').textContent = isEn ? 'CRIT' : '暴擊 CRIT';
+
+  document.getElementById('cmdPadTitle').textContent = isEn ? '🎮 Tablet Touch Controls' : '🎮 平板觸控指令區';
+  document.getElementById('cmdPadHint').textContent = isEn ? 'Tap to act' : '點擊即出招';
+  document.getElementById('cmdAttackSub').textContent = isEn ? 'Basic Strike' : '普通斬擊';
+  document.getElementById('cmdMagicSub').textContent = isEn ? 'Class Skills' : '職業技能';
+  document.getElementById('cmdItemSub').textContent = isEn ? 'Potions' : '藥水補給';
+  document.getElementById('cmdEquipSub').textContent = isEn ? 'Gear Bag' : '裝備行囊';
+
+  // 創建角色與存檔視窗
+  document.getElementById('createTitle').textContent = isEn ? '⚔️ CREATE YOUR 16-BIT HERO' : '⚔️ 創建你的 16-BIT 傳奇英雄';
+  document.getElementById('createSubtitle').textContent = isEn ? 'Choose gender & class to enter the Volcano Ruins Arena' : '選擇性別與職業，開啟火山廢墟打怪掉寶之旅';
+  document.getElementById('createGenderLabel').textContent = isEn ? '1. Select Gender (Appearance & Voice)' : '1. 選擇性別 (影響外觀與聲線)';
+  document.getElementById('createNameLabel').textContent = isEn ? '2. Hero Name' : '2. 英雄名稱';
+  document.getElementById('btnRandomName').textContent = isEn ? '🎲 Random' : '🎲 隨機';
+  document.getElementById('createJobLabel').textContent = isEn ? '3. Select Class (Unique Weapon, Skills & Passive)' : '3. 選擇冒險職業 (不同職業擁有專屬武器、技能與被動特性)';
+  document.getElementById('btnStartAdventure').textContent = isEn ? '🔥 ENTER VOLCANO ARENA!' : '🔥 踏入火山廢墟競技場！';
+  document.getElementById('startLoadText').textContent = isEn ? 'Load Save' : '讀取冒險紀錄';
+
+  document.getElementById('saveSlotsTitle').textContent = isEn ? '💾 Save Slots (3 Records · v1.03a)' : '💾 冒險紀錄管理 (3 個存檔欄位 · v1.03a)';
+  document.getElementById('saveSlotsSubtitle').textContent = isEn ? 'Save or load up to 3 separate hero adventures' : '可儲存或讀取最多 3 組不同的英雄冒險進度';
 }
 
 function togglePause() {
@@ -2056,7 +2226,7 @@ function togglePause() {
 function requestQuitGame() {
   if (!state.hasCreatedHero) return;
   state.autoBattle = false;
-  document.getElementById('autoBattleText').textContent = '手動';
+  document.getElementById('autoBattleText').textContent = state.lang === 'en' ? 'Manual' : '手動';
   document.getElementById('pauseOverlay').classList.add('hidden');
   document.getElementById('quitConfirmOverlay').classList.remove('hidden');
   sfx.playTone(280, 'square', 0.08, 0.1);
@@ -2090,7 +2260,7 @@ function confirmQuitGame() {
   const pauseBtn = document.getElementById('btnPauseGame');
   pauseBtn.textContent = '⏸️';
   pauseBtn.classList.remove('border-emerald-400', 'text-emerald-200');
-  document.getElementById('autoBattleText').textContent = '手動';
+  document.getElementById('autoBattleText').textContent = state.lang === 'en' ? 'Manual' : '手動';
 
   sfx.playTone(320, 'sawtooth', 0.12, 0.12, 180);
   openCharCreateModal(false);
@@ -2175,6 +2345,7 @@ function claimAllLoot() {
  * ============================================================================
  */
 function updateUI() {
+  const isEn = state.lang === 'en';
   const stats = getPlayerStats();
   syncPlayerVitals();
 
@@ -2185,19 +2356,26 @@ function updateUI() {
   document.getElementById('hudLevel').textContent = state.player.level;
 
   const cls = CLASS_DB[state.player.job];
+  const jobNamesEn = { warrior: 'Warrior', mage: 'Mage', archer: 'Archer', support: 'Support' };
   const genderSymbol = state.player.gender === 'male' ? '♂' : '♀';
   document.getElementById('statClassIcon').textContent = cls.icon;
-  document.getElementById('statHeroTitle').textContent = `${state.player.name} (${genderSymbol}${cls.name})`;
+  document.getElementById('statHeroTitle').textContent = `${state.player.name} (${genderSymbol}${isEn ? jobNamesEn[cls.id] : cls.name})`;
 
   const autoHealBtn = document.getElementById('btnAutoHeal');
   const autoHealText = document.getElementById('autoHealText');
   if (state.autoHeal) {
     autoHealBtn.classList.add('border-emerald-400', 'text-emerald-200');
-    autoHealText.textContent = state.player.job === 'support' ? '聖光補血:開' : '自動補血:開';
+    autoHealText.textContent = isEn
+      ? (state.player.job === 'support' ? 'HolyHeal:ON' : 'AutoHeal:ON')
+      : (state.player.job === 'support' ? '聖光補血:開' : '自動補血:開');
   } else {
     autoHealBtn.classList.remove('border-emerald-400', 'text-emerald-200');
-    autoHealText.textContent = '自動補血:關';
+    autoHealText.textContent = isEn ? 'AutoHeal:OFF' : '自動補血:關';
   }
+
+  document.getElementById('autoBattleText').textContent = isEn
+    ? (state.autoBattle ? 'Auto' : 'Manual')
+    : (state.autoBattle ? '自動中' : '手動');
 
   const expPct = Math.min(100, Math.round((state.player.exp / state.player.nextExp) * 100));
   document.getElementById('hudExpBar').style.width = `${expPct}%`;
@@ -2217,13 +2395,15 @@ function updateUI() {
   const buffBadge = document.getElementById('statBuffBadge');
   if (state.player.rageTurns > 0) {
     buffBadge.classList.remove('hidden');
-    buffBadge.textContent = `狂暴 (${state.player.rageTurns}回)`;
+    buffBadge.textContent = isEn ? `Rage (${state.player.rageTurns}T)` : `狂暴 (${state.player.rageTurns}回)`;
   } else {
     buffBadge.classList.add('hidden');
   }
 
   const target = getValidTarget();
-  document.getElementById('enemyTargetName').textContent = target ? `鎖定目標：${target.name}` : '無目標';
+  document.getElementById('enemyTargetName').textContent = target
+    ? `${isEn ? 'Target: ' : '鎖定目標：'}${target.name}`
+    : (isEn ? 'No Target' : '無目標');
 
   // 藥水數量徽章
   const totalPotions = Object.values(state.player.potions).reduce((a, b) => a + b, 0);
@@ -2401,7 +2581,7 @@ function openLootModal() {
 }
 
 function closeAllModals() {
-  ['modalMagic', 'modalItem', 'modalEquip', 'modalLoot'].forEach(id => {
+  ['modalMagic', 'modalItem', 'modalEquip', 'modalLoot', 'modalSaveSlots'].forEach(id => {
     document.getElementById(id).classList.add('hidden');
   });
 }
@@ -2445,7 +2625,6 @@ function sleep(ms) {
 const canvas = document.getElementById('battleCanvas');
 const ctx = canvas.getContext('2d');
 
-// 恢復為純正 16-Bit 像素網格解析度 (480 x 300)
 const V_WIDTH = 480;
 const V_HEIGHT = 300;
 canvas.width = V_WIDTH;
@@ -2505,7 +2684,6 @@ function spawnProjectile(sx, sy, tx, ty, kind, color) {
   });
 }
 
-// 繪製日落火山與希臘石柱廢墟背景 (128-Bit 高清光影版)
 function drawBackground(time) {
   // 1. 黃昏紫橘多層次漸層天空
   const skyGrad = ctx.createLinearGradient(0, 0, 0, V_HEIGHT * 0.65);
@@ -2610,17 +2788,13 @@ function drawBackground(time) {
 }
 
 function drawPillar(x, y, w, h) {
-  // 柱身
   ctx.fillStyle = '#53626b';
   ctx.fillRect(x - w * 0.38, y + 14, w * 0.76, h - 14);
-  // 柱身垂直凹槽陰影
   ctx.fillStyle = '#39454d';
   ctx.fillRect(x - w * 0.22, y + 16, 4, h - 18);
   ctx.fillRect(x + w * 0.08, y + 16, 4, h - 18);
-  // 柱頭石塊
   ctx.fillStyle = '#687982';
   ctx.fillRect(x - w * 0.5, y, w, 14);
-  // 頂部苔蘚綠斑
   ctx.fillStyle = '#5a7d32';
   ctx.fillRect(x - w * 0.48, y, w * 0.6, 5);
   ctx.fillRect(x - w * 0.45, y + 5, w * 0.25, 4);
@@ -2674,7 +2848,6 @@ function drawAurora(time) {
     ctx.fillRect(baseX - 24, baseY - 64, 34, 42);
     ctx.fillRect(baseX - 28 + Math.sin(time * 0.008) * 2, baseY - 54, 16, 32);
   } else {
-    // 男性披風
     ctx.fillStyle = palette.primary;
     ctx.fillRect(baseX - 20, baseY - 46, 16, 36);
   }
@@ -2689,7 +2862,7 @@ function drawAurora(time) {
     ctx.fillRect(baseX + 5, baseY - 10, 4, 20);
   }
 
-  // 3. 軀幹服裝 / 鎧甲 (男性肩寬略寬，女性有戰裙/法袍擺)
+  // 3. 軀幹服裝 / 鎧甲
   const chestW = isMale ? 30 : 26;
   const chestX = baseX - Math.floor(chestW / 2) + 1;
   ctx.fillStyle = palette.primary;
@@ -2720,7 +2893,6 @@ function drawAurora(time) {
   }
 
   if (job === 'mage') {
-    // 魔法師尖頂巫師帽
     ctx.fillStyle = '#4c1d95';
     ctx.fillRect(baseX - 14, baseY - 67, 30, 4);
     ctx.beginPath();
@@ -2729,7 +2901,6 @@ function drawAurora(time) {
     ctx.lineTo(baseX + 11, baseY - 67);
     ctx.fill();
   } else if (job === 'support') {
-    // 輔助師頭頂金色天使光環
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2743,7 +2914,6 @@ function drawAurora(time) {
 
   // 5. 職業專屬武器繪製
   if (job === 'warrior') {
-    // 發光藍白聖劍 + 獅子紋銀盾
     const swordAngle = p.animState === 'attack' ? 0.2 : -0.55;
     ctx.save();
     ctx.translate(baseX - 15, baseY - 30);
@@ -2768,7 +2938,6 @@ function drawAurora(time) {
     ctx.fillRect(shieldX + 6, shieldY + 6, 8, 8);
     ctx.fillRect(shieldX + 7, shieldY + 14, 6, 7);
   } else if (job === 'mage') {
-    // 星辰水晶法杖
     ctx.fillStyle = '#78350f';
     ctx.fillRect(baseX + 14, baseY - 64, 4, 68);
     ctx.fillStyle = '#38bdf8';
@@ -2776,13 +2945,11 @@ function drawAurora(time) {
     ctx.fillStyle = '#f0abfc';
     ctx.fillRect(baseX + 13, baseY - 70, 6, 6);
   } else if (job === 'archer') {
-    // 精靈長弓
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(baseX + 10, baseY - 32, 20, -Math.PI * 0.45, Math.PI * 0.45);
     ctx.stroke();
-    // 弓弦
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -2790,7 +2957,6 @@ function drawAurora(time) {
     ctx.lineTo(baseX + 13, baseY - 13);
     ctx.stroke();
   } else if (job === 'support') {
-    // 聖光十字權杖
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(baseX + 14, baseY - 60, 4, 64);
     ctx.fillRect(baseX + 9, baseY - 65, 14, 4);
@@ -2918,7 +3084,6 @@ function drawDragonSprite(time, isBoss) {
   const wingCol = isBoss ? '#991b1b' : '#6b21a8';
   const bellyCol = isBoss ? '#fde047' : '#d6b370';
 
-  // 雙翼
   ctx.fillStyle = wingCol;
   ctx.beginPath();
   ctx.moveTo(-4, -22);
@@ -2934,23 +3099,19 @@ function drawDragonSprite(time, isBoss) {
   ctx.closePath();
   ctx.fill();
 
-  // 尾巴與軀幹
   ctx.fillStyle = bodyCol;
   ctx.fillRect(10, -4, 22, 8);
   ctx.fillRect(-14, -26, 26, 32);
 
-  // 腹部鱗片
   ctx.fillStyle = bellyCol;
   ctx.fillRect(-10, -20, 12, 22);
 
-  // 龍首與雙角
   ctx.fillStyle = bodyCol;
   ctx.fillRect(-24, -38, 22, 16);
   ctx.fillStyle = '#fde047';
   ctx.fillRect(-10, -44, 4, 7);
   ctx.fillRect(-4, -44, 4, 7);
 
-  // 眼睛與利齒
   ctx.fillStyle = '#fef08a';
   ctx.fillRect(-18, -34, 4, 4);
   ctx.fillStyle = '#ffffff';
@@ -2961,21 +3122,17 @@ function drawDragonSprite(time, isBoss) {
 // 廢墟哥布林精靈
 function drawGoblinSprite(time) {
   const armWave = Math.sin(time * 0.01) * 3;
-  // 身體與短褲
   ctx.fillStyle = '#4d7c0f';
   ctx.fillRect(-12, -24, 24, 22);
   ctx.fillStyle = '#475569';
   ctx.fillRect(-11, -6, 22, 8);
-  // 雙腿
   ctx.fillStyle = '#65a30d';
   ctx.fillRect(-10, 2, 7, 10);
   ctx.fillRect(3, 2, 7, 10);
-  // 頭部與尖耳
   ctx.fillStyle = '#65a30d';
   ctx.fillRect(-13, -40, 26, 17);
   ctx.fillRect(-20, -35, 7, 5);
   ctx.fillRect(13, -35, 7, 5);
-  // 紅眼與木棒
   ctx.fillStyle = '#ef4444';
   ctx.fillRect(-8, -35, 4, 4);
   ctx.fillRect(2, -35, 4, 4);
@@ -2995,7 +3152,6 @@ function drawSkeletonSprite(time) {
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(-7, -34, 4, 4);
   ctx.fillRect(2, -34, 4, 4);
-  // 骨刃
   ctx.fillStyle = '#94a3b8';
   ctx.fillRect(-22, -32 + Math.sin(time * 0.01) * 2, 4, 24);
 }
@@ -3010,14 +3166,12 @@ function drawDarkKnightSprite(time) {
   ctx.fillRect(-11, -46, 22, 16);
   ctx.fillStyle = '#f43f5e';
   ctx.fillRect(-7, -39, 12, 3);
-  // 巨劍
   ctx.fillStyle = '#e11d48';
   ctx.fillRect(-24, -44 + Math.sin(time * 0.008) * 2, 5, 38);
 }
 
 // 繪製戰鬥粒子、斬擊光痕、投射物與浮動傷害數字
 function drawEffects(time) {
-  // 1. 地板戰利品發光寶箱
   state.groundChests.forEach(chest => {
     chest.bob += 0.08;
     const cx = chest.x * V_WIDTH;
@@ -3029,7 +3183,6 @@ function drawEffects(time) {
     ctx.strokeRect(cx - 9, cy - 7, 18, 12);
   });
 
-  // 2. 飛行投射物 (魔法球 / 箭矢 / 聖光彈)
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     pr.progress += 0.14;
@@ -3047,7 +3200,6 @@ function drawEffects(time) {
     if (pr.progress >= 1) state.projectiles.splice(i, 1);
   }
 
-  // 3. 斬擊弧光特效
   for (let i = state.slashEffects.length - 1; i >= 0; i--) {
     const sl = state.slashEffects[i];
     sl.timer--;
@@ -3060,7 +3212,6 @@ function drawEffects(time) {
     if (sl.timer <= 0) state.slashEffects.splice(i, 1);
   }
 
-  // 4. 爆炸與治療微粒
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
     pt.x += pt.vx;
@@ -3072,7 +3223,6 @@ function drawEffects(time) {
     if (pt.life <= 0) state.particles.splice(i, 1);
   }
 
-  // 5. 浮動傷害 / 恢復數字
   for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
     const ft = state.floatingTexts[i];
     ft.y += ft.vy;
@@ -3119,6 +3269,11 @@ function gameLoop(time) {
  * ============================================================================
  */
 document.getElementById('cmdAttack').addEventListener('click', startQTEAttack);
+document.getElementById('cmdMagic').addEventListener('click', () => {
+  if (state.turnLock || state.isPaused) return;
+  renderSkillModal();
+  document.getElementById('modalMagic').classList.remove('hidden');
+});
 document.getElementById('btnQteStrike').addEventListener('click', confirmQTE);
 document.getElementById('qteTouchBox').addEventListener('touchstart', (e) => {
   e.preventDefault();
@@ -3129,12 +3284,13 @@ document.getElementById('btnTabletSim').addEventListener('click', () => {
   const wrapper = document.getElementById('gameWrapper');
   const label = document.getElementById('tabletSimText');
   const isSim = wrapper.classList.toggle('tablet-sim-frame');
+  const isEn = state.lang === 'en';
   if (isSim) {
-    label.textContent = '平板框:開';
-    addLog('📱 已切換為「平板模擬視角 (1024×768 橫向一屏)」！', 'text-indigo-300');
+    label.textContent = isEn ? 'Tablet:ON' : '平板框:開';
+    addLog(isEn ? '📱 Switched to Tablet Simulation View (1024×768)!' : '📱 已切換為「平板模擬視角 (1024×768 橫向一屏)」！', 'text-indigo-300');
   } else {
-    label.textContent = '平板模式';
-    addLog('🖥️ 已切換回「自適應全螢幕平板佈局」。', 'text-indigo-300');
+    label.textContent = isEn ? 'Tablet' : '平板模式';
+    addLog(isEn ? '🖥️ Switched to Fullscreen Responsive Tablet Layout.' : '🖥️ 已切換回「自適應全螢幕平板佈局」。', 'text-indigo-300');
   }
   sfx.playTone(isSim ? 600 : 420, 'triangle', 0.08, 0.1);
 });
@@ -3184,11 +3340,10 @@ document.getElementById('btnQuitGame').addEventListener('click', () => {
 document.getElementById('btnAutoBattle').addEventListener('click', () => {
   if (state.isPaused) return;
   state.autoBattle = !state.autoBattle;
-  document.getElementById('autoBattleText').textContent = state.autoBattle ? '自動中' : '手動';
+  updateUI();
   if (state.autoBattle) scheduleAutoBattle();
 });
 
-// 點擊畫布切換目標怪物或拾取寶箱
 canvas.addEventListener('click', (e) => {
   if (state.qte.active) {
     confirmQTE();
@@ -3199,13 +3354,11 @@ canvas.addEventListener('click', (e) => {
   const clickX = (e.clientX - rect.left) / rect.width;
   const clickY = (e.clientY - rect.top) / rect.height;
 
-  // 若點擊戰利品區域直接開啟戰利品視窗
   if (state.pendingLoot.length > 0 && clickX > 0.52 && clickY > 0.55) {
     openLootModal();
     return;
   }
 
-  // 切換鎖定目標
   state.enemies.forEach((enemy, idx) => {
     if (enemy.hp <= 0) return;
     const pos = getEnemyScreenRatio(idx, state.enemies.length);
@@ -3217,7 +3370,6 @@ canvas.addEventListener('click', (e) => {
   });
 });
 
-// 鍵盤快捷鍵支援
 window.addEventListener('keydown', (e) => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   if (e.key === 'p' || e.key === 'P') {
@@ -3241,12 +3393,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.onload = function () {
-  // 預設啟動平板一屏式模擬外框預覽 (可在頂部按「📱 平板框:開」隨時切換全屏)
   const wrapper = document.getElementById('gameWrapper');
   if (window.innerWidth >= 1024) {
     wrapper.classList.add('tablet-sim-frame');
     document.getElementById('tabletSimText').textContent = '平板框:開';
   }
+  applyLanguage();
   syncPlayerVitals();
   spawnWave();
   updateUI();
